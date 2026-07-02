@@ -84,7 +84,7 @@
 <body>
   <h2>입장 QR 스캔</h2>
   <div id="config-warning">
-    ⚠️ 아래 스크립트의 <code>WEBAPP_URL</code> 값을 본인의 Apps Script 배포 URL로 바꿔주세요.
+    ⚠️ 주소창 뒤에 <code>?url=본인의_웹앱_주소</code> 형태로 파라미터를 입력하셔야 작동합니다.
   </div>
   <select id="cam-select"></select>
   <div id="reader"></div>
@@ -93,10 +93,9 @@
   <div id="log"></div>
 
   <script>
-    // ▼▼▼ 여기를 본인의 Apps Script 웹앱 URL로 바꿔주세요 ▼▼▼
-    // 예: "https://script.google.com/macros/s/AKfycbx.../exec"
-    var WEBAPP_URL = "여기에_배포한_웹앱_URL을_붙여넣으세요";
-    // ▲▲▲ Apps Script > 배포 > 배포 관리에서 URL 복사 ▲▲▲
+    // 주소창의 파라미터에서 url 값을 자동으로 가져옵니다.
+    var urlParams = new URLSearchParams(window.location.search);
+    var WEBAPP_URL = urlParams.get('url');
 
     if (!WEBAPP_URL || WEBAPP_URL.indexOf('script.google.com') === -1) {
       document.getElementById('config-warning').style.display = 'block';
@@ -104,11 +103,16 @@
 
     var lastCode = null;
     var lastTime = 0;
-    var cooldownMs = 3000; // 같은 코드 연속 스캔 방지
+    var cooldownMs = 3000;
     var checkedInCount = 0;
     var html5QrCode = new Html5Qrcode("reader");
 
     function onScanSuccess(decodedText) {
+      if (!WEBAPP_URL) {
+        alert('Apps Script URL 설정이 필요합니다.');
+        return;
+      }
+      
       var now = Date.now();
       if (decodedText === lastCode && (now - lastTime) < cooldownMs) return;
       lastCode = decodedText;
@@ -151,7 +155,6 @@
       logEl.innerHTML = line + '<br>' + logEl.innerHTML;
     }
 
-    // 사용 가능한 카메라 목록을 불러와 선택할 수 있게 함 (노트북/태블릿 겸용)
     Html5Qrcode.getCameras().then(function(devices) {
       var select = document.getElementById('cam-select');
       devices.forEach(function(d, i) {
