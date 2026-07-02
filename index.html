@@ -199,8 +199,20 @@
       });
 
       function startCamera(cameraId) {
-        html5QrCode.start(cameraId, { fps: 10, qrbox: 250 }, onScanSuccess);
+  html5QrCode.start(
+    cameraId,
+    {
+      fps: 20,                     // 10 → 20 (더 자주 스캔 시도)
+      qrbox: { width: 250, height: 250 },
+      disableFlip: true,           // 좌우반전 검사 생략 (불필요한 연산 제거)
+      formatsToSupport: [ Html5QrcodeSupportedFormats.QR_CODE ], // QR코드만 검사
+      experimentalFeatures: {
+        useBarCodeDetectorIfSupported: true // 크롬 내장 고속 디코더 우선 사용
       }
+    },
+    onScanSuccess
+  );
+}
     }
   </script>
 </body>
