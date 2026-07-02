@@ -93,9 +93,10 @@
   <div id="log"></div>
 
   <script>
-    // 주소창의 파라미터에서 url 값을 자동으로 가져옵니다.
+    // 주소창 파라미터 분석
     var urlParams = new URLSearchParams(window.location.search);
     var WEBAPP_URL = urlParams.get('url');
+    var directCode = urlParams.get('code'); // 주소창에 ?code= 값이 있는지 확인
 
     if (!WEBAPP_URL || WEBAPP_URL.indexOf('script.google.com') === -1) {
       document.getElementById('config-warning').style.display = 'block';
@@ -107,28 +108,34 @@
     var checkedInCount = 0;
     var html5QrCode = new Html5Qrcode("reader");
 
-    function onScanSuccess(decodedText) {
+    // 공통 체크인 요청 함수
+    function requestCheckIn(code) {
       if (!WEBAPP_URL) {
         alert('Apps Script URL 설정이 필요합니다.');
         return;
       }
-      
-      var now = Date.now();
-      if (decodedText === lastCode && (now - lastTime) < cooldownMs) return;
-      lastCode = decodedText;
-      lastTime = now;
 
       var el = document.getElementById('result');
       el.innerText = '확인 중...';
       el.className = '';
 
-      fetch(WEBAPP_URL + '?api=checkin&code=' + encodeURIComponent(decodedText))
+      fetch(WEBAPP_URL + '?api=checkin&code=' + encodeURIComponent(code))
         .then(function(res) { return res.json(); })
         .then(showResult)
         .catch(function(err) {
           el.innerText = '통신 오류: ' + err;
           el.className = 'notfound';
         });
+    }
+
+    // 카메라 스캔 성공 시 실행
+    function onScanSuccess(decodedText) {
+      var now = Date.now();
+      if (decodedText === lastCode && (now - lastTime) < cooldownMs) return;
+      lastCode = decodedText;
+      lastTime = now;
+
+      requestCheckIn(decodedText);
     }
 
     function showResult(res) {
@@ -155,31 +162,40 @@
       logEl.innerHTML = line + '<br>' + logEl.innerHTML;
     }
 
-    Html5Qrcode.getCameras().then(function(devices) {
-      var select = document.getElementById('cam-select');
-      devices.forEach(function(d, i) {
-        var opt = document.createElement('option');
-        opt.value = d.id;
-        opt.text = d.label || ('카메라 ' + (i + 1));
-        select.appendChild(opt);
-      });
-
-      var rearIndex = devices.findIndex(function(d) {
-        return /back|rear|environment/i.test(d.label);
-      });
-      if (rearIndex >= 0) select.selectedIndex = rearIndex;
-
-      startCamera(select.value);
-
-      select.addEventListener('change', function() {
-        html5QrCode.stop().then(function() {
-          startCamera(select.value);
+    // 초기 실행 로직 구분
+    if (directCode) {
+      // 주소창에 code가 직접 넘어온 경우 카메라를 켜지 않고 바로 체크인 실행
+      document.getElementById('cam-select').style.display = 'none';
+      document.getElementById('reader').style.display = 'none';
+      requestCheckIn(directCode);
+    } else {
+      // 일반적인 스캔 모드인 경우 카메라 구동
+      Html5Qrcode.getCameras().then(function(devices) {
+        var select = document.getElementById('cam-select');
+        devices.forEach(function(d, i) {
+          var opt = document.createElement('option');
+          opt.value = d.id;
+          opt.text = d.label || ('카메라 ' + (i + 1));
+          select.appendChild(opt);
         });
+
+        var rearIndex = devices.findIndex(function(d) {
+          return /back|rear|environment/i.test(d.label);
+        });
+        if (rearIndex >= 0) select.selectedIndex = rearIndex;
+
+        startCamera(select.value);
+
+        select.addEventListener('change', function() {
+          html5QrCode.stop().then(function() {
+            startCamera(select.value);
+          });
+        });
+      }).catch(function(err) {
+        document.getElementById('result').innerText = '카메라 오류: ' + err;
+        document.getElementById('result').className = 'notfound';
       });
-    }).catch(function(err) {
-      document.getElementById('result').innerText = '카메라 오류: ' + err;
-      document.getElementById('result').className = 'notfound';
-    });
+    }
 
     function startCamera(cameraId) {
       html5QrCode.start(
