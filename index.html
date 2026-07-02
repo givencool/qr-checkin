@@ -80,10 +80,8 @@
   <div id="log"></div>
 
   <script>
-    // 구글 웹앱 URL 고정
     var WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzSG3OWP3oJp935KcVT_oXhnH1Fa90NoZhGEgOe0k3BRGa2rodAXhYww3d-kfrXJSm7/exec";
     
-    // 주소창 파라미터에서 code 값을 읽어옵니다 (?code=BSJW65)
     var urlParams = new URLSearchParams(window.location.search);
     var directCode = urlParams.get('code');
 
@@ -93,7 +91,6 @@
     var checkedInCount = 0;
     var html5QrCode = new Html5Qrcode("reader");
 
-    // 체크인 요청을 구글 API로 전송하는 함수
     function requestCheckIn(code) {
       var el = document.getElementById('result');
       el.innerText = '확인 중...';
@@ -108,7 +105,6 @@
         });
     }
 
-    // 카메라 스캔 성공 시 실행
     function onScanSuccess(decodedText) {
       var now = Date.now();
       if (decodedText === lastCode && (now - lastTime) < cooldownMs) return;
@@ -142,7 +138,6 @@
       logEl.innerHTML = line + '<br>' + logEl.innerHTML;
     }
 
-    // 주소창에 직접 code가 들어왔을 때의 처리 분기
     if (directCode) {
       document.getElementById('cam-select').style.display = 'none';
       document.getElementById('reader').style.display = 'none';
