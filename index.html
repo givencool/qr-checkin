@@ -80,7 +80,7 @@
   <div id="log"></div>
 
   <script>
-    // ▼ [방법 2] 본인의 구글 웹앱 URL을 여기에 고정합니다.
+    // 구글 웹앱 URL 고정
     var WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzSG3OWP3oJp935KcVT_oXhnH1Fa90NoZhGEgOe0k3BRGa2rodAXhYww3d-kfrXJSm7/exec";
     
     // 주소창 파라미터에서 code 값을 읽어옵니다 (?code=BSJW65)
@@ -142,14 +142,12 @@
       logEl.innerHTML = line + '<br>' + logEl.innerHTML;
     }
 
-    // [핵심] 주소창에 직접 code가 들어왔을 때의 처리 분기
+    // 주소창에 직접 code가 들어왔을 때의 처리 분기
     if (directCode) {
-      // 카메라 UI를 아예 숨기고 즉시 API 검증 진행
       document.getElementById('cam-select').style.display = 'none';
       document.getElementById('reader').style.display = 'none';
       requestCheckIn(directCode);
     } else {
-      // 주소창에 code가 없으면 정상적으로 카메라 탐색 및 구동
       Html5Qrcode.getCameras().then(function(devices) {
         var select = document.getElementById('cam-select');
         devices.forEach(function(d, i) {
