@@ -16,16 +16,6 @@
       text-align: center;
     }
     h2 { font-weight: 700; margin-bottom: 16px; }
-    #config-warning {
-      max-width: 480px;
-      margin: 0 auto 16px;
-      background: #b8860b;
-      padding: 12px 16px;
-      border-radius: 8px;
-      font-size: 13px;
-      display: none;
-      text-align: left;
-    }
     #reader {
       width: 100%;
       max-width: 480px;
@@ -83,9 +73,6 @@
 </head>
 <body>
   <h2>입장 QR 스캔</h2>
-  <div id="config-warning">
-    ⚠️ 주소창 뒤에 <code>?url=본인의_웹앱_주소</code> 형태로 파라미터를 입력하셔야 작동합니다.
-  </div>
   <select id="cam-select"></select>
   <div id="reader"></div>
   <div id="result">카메라를 QR코드에 비춰주세요</div>
@@ -93,14 +80,12 @@
   <div id="log"></div>
 
   <script>
-    // 주소창 파라미터 분석
+    // ▼ [방법 2] 본인의 구글 웹앱 URL을 여기에 고정합니다.
+    var WEBAPP_URL = "https://script.google.com/macros/s/AKfycbzSG3OWP3oJp935KcVT_oXhnH1Fa90NoZhGEgOe0k3BRGa2rodAXhYww3d-kfrXJSm7/exec";
+    
+    // 주소창 파라미터에서 code 값을 읽어옵니다 (?code=BSJW65)
     var urlParams = new URLSearchParams(window.location.search);
-    var WEBAPP_URL = urlParams.get('url');
-    var directCode = urlParams.get('code'); // 주소창에 ?code= 값이 있는지 확인
-
-    if (!WEBAPP_URL || WEBAPP_URL.indexOf('script.google.com') === -1) {
-      document.getElementById('config-warning').style.display = 'block';
-    }
+    var directCode = urlParams.get('code');
 
     var lastCode = null;
     var lastTime = 0;
@@ -108,13 +93,8 @@
     var checkedInCount = 0;
     var html5QrCode = new Html5Qrcode("reader");
 
-    // 공통 체크인 요청 함수
+    // 체크인 요청을 구글 API로 전송하는 함수
     function requestCheckIn(code) {
-      if (!WEBAPP_URL) {
-        alert('Apps Script URL 설정이 필요합니다.');
-        return;
-      }
-
       var el = document.getElementById('result');
       el.innerText = '확인 중...';
       el.className = '';
@@ -162,14 +142,14 @@
       logEl.innerHTML = line + '<br>' + logEl.innerHTML;
     }
 
-    // 초기 실행 로직 구분
+    // [핵심] 주소창에 직접 code가 들어왔을 때의 처리 분기
     if (directCode) {
-      // 주소창에 code가 직접 넘어온 경우 카메라를 켜지 않고 바로 체크인 실행
+      // 카메라 UI를 아예 숨기고 즉시 API 검증 진행
       document.getElementById('cam-select').style.display = 'none';
       document.getElementById('reader').style.display = 'none';
       requestCheckIn(directCode);
     } else {
-      // 일반적인 스캔 모드인 경우 카메라 구동
+      // 주소창에 code가 없으면 정상적으로 카메라 탐색 및 구동
       Html5Qrcode.getCameras().then(function(devices) {
         var select = document.getElementById('cam-select');
         devices.forEach(function(d, i) {
